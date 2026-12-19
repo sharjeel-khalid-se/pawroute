@@ -1,0 +1,65 @@
+{
+  "name": "PawRoute 03 - Bad Guy No-Show Policy Enforcer",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 03 · 1-Click 'Bad Guy' No-Show Enforcer\n\nTriggered automatically by Next.js `POST /api/bookings/[id]/no-show` after Stripe charges the $50 fee.\n\nConnect Slack, Gmail, or Twilio here for custom agency audit logs.",
+        "height": 200,
+        "width": 500,
+        "color": 6
+      },
+      "id": "pr03-note",
+      "name": "No-Show Policy Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-240, -220]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "no-show",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "pr03-wh",
+      "name": "Webhook: No-Show Charged",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-220, 120],
+      "webhookId": "pawroute-no-show"
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json.body || $input.first().json || {};\nreturn [{ json: { ok: true, policyRef: d.policyRef, amount: d.amount, paymentIntentId: d.paymentIntentId, loggedAt: new Date().toISOString() } }];"
+      },
+      "id": "pr03-code",
+      "name": "Code: Audit No-Show Receipt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [60, 120]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "pr03-res",
+      "name": "Respond: Logged",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [340, 120]
+    }
+  ],
+  "connections": {
+    "Webhook: No-Show Charged": {
+      "main": [[{ "node": "Code: Audit No-Show Receipt", "type": "main", "index": 0 }]]
+    },
+    "Code: Audit No-Show Receipt": {
+      "main": [[{ "node": "Respond: Logged", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "tags": []
+}

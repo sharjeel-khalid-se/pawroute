@@ -1,0 +1,59 @@
+{
+  "name": "PawRoute 04 - Hourly 24h Appointment Reminders",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 04 · Hourly 24-Hour Reminder Cron\n\nRuns every hour and calls Next.js `POST /api/cron/due-reminders`.\nSet `PAWROUTE_APP_URL` and `PAWROUTE_WEBHOOK_SECRET` inside your n8n environment variables.",
+        "height": 180,
+        "width": 500,
+        "color": 3
+      },
+      "id": "pr04-note",
+      "name": "Cron Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-240, -200]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "hours", "hoursInterval": 1 }]
+        }
+      },
+      "id": "pr04-cron",
+      "name": "Schedule: Every Hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [-220, 120]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.PAWROUTE_APP_URL || 'http://localhost:3000').replace(/\\/$/, '') }}/api/cron/due-reminders",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-pawroute-secret",
+              "value": "={{ $env.PAWROUTE_WEBHOOK_SECRET }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "pr04-http",
+      "name": "HTTP: Trigger 24h Reminders",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [60, 120]
+    }
+  ],
+  "connections": {
+    "Schedule: Every Hour": {
+      "main": [[{ "node": "HTTP: Trigger 24h Reminders", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "tags": []
+}

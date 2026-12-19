@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PawRoute — Solo Mobile Pet Grooming Booking & Automation System
 
-## Getting Started
+Lightweight booking, missed-call text-back, zip-code route gatekeeper, coat-photo matting buffer, and 1-click `$50` no-show protection built for **1-van US mobile pet groomers** on a **$0 starter stack** (Next.js 16 + Supabase + Stripe Test Mode + Google Calendar + Twilio + local n8n).
 
-First, run the development server:
+---
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Routes & Screens
+
+| Route | Who Uses It | Purpose |
+|---|---|---|
+| `/` (`/?preset=desert-dogs-boise`) | Cold DM Prospects | Personalized 45-second interactive demo + Grand Slam Offer |
+| `/book/[slug]` | Pet Parents | 30-sec mobile booking: zip route check, coat photo upload, matting buffer, Stripe card-on-file & A2P SMS opt-in |
+| `/van/[slug]?key=<token>` | Groomer (inside van) | 1-screen daily route schedule, coat photos, tap-to-map/call, `Mark Done`, `1-Click No-Show ($50)` |
+| `/onboarding` | Agency / Groomer | 10-minute setup sheet generating live `/book`, `/van`, `.ics` feed, and carrier call-forwarding codes |
+| `/operator` | You (Agency) | Protected by `OPERATOR_PASSCODE`: Pilot ROI proof, 13-lead Cold DM tracker, A2P controls, integration health |
+| `/privacy` & `/terms` | Twilio A2P Reviewers | Compliance pages linked in booking footer |
+
+---
+
+## Local Setup (Windows PowerShell)
+
+Use `npm.cmd` and `n8n.cmd` in PowerShell if execution policy blocks `.ps1` shims.
+
+```powershell
+cd "D:\Business Research\pawroute\pawroute"
+npm.cmd install
+npm.cmd run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open:
+- `http://localhost:3000/?preset=desert-dogs-boise` — Cold DM Demo
+- `http://localhost:3000/book/am-grooms` — Real Booking Portal
+- `http://localhost:3000/onboarding` — 10-Min Van Setup Sheet
+- `http://localhost:3000/operator` — Agency Operator Console
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Optional Live Integrations (Add to `.env.local`)
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. **Stripe Card-on-File (`$0` Test Mode):** Set `STRIPE_SECRET_KEY=sk_test_...` and `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...`.
+2. **Day-1 Email Alerts (`$0`):** Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` (e.g., Gmail App Password or Resend SMTP).
+3. **Google Calendar (`$0`):** Create OAuth Web credentials in Google Cloud Console with redirect URI `https://YOUR_DOMAIN/api/integrations/google/callback` and set `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET`.
+4. **Twilio Missed-Call Text-Back (`~$1.15/mo` when live):** Set `TWILIO_ACCOUNT_SID` + `TWILIO_AUTH_TOKEN`, point Voice webhook to `/api/webhooks/twilio/voice` and Messaging webhook to `/api/webhooks/twilio/sms`, and start with `a2p_status = day1_email_fallback` until A2P 10DLC approves.
+5. **n8n Workflows (`$0` local via `n8n.cmd start`):** Import the 4 JSON files in [`n8n/`](./n8n) and set `N8N_WEBHOOK_BASE_URL=http://127.0.0.1:5678/webhook`.

@@ -1,0 +1,94 @@
+{
+  "name": "PawRoute 02 - Booking & Waitlist Intake Router",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 02 · Booking & Waitlist Router\n\nTriggered automatically by Next.js `POST /api/bookings` when `N8N_WEBHOOK_BASE_URL` is configured.\n\n- `POST /webhook/booking-created` -> Groomer Slack/Telegram/Gmail notification\n- `POST /webhook/waitlist-created` -> Log out-of-radius waitlist lead in Google Sheets / CRM",
+        "height": 220,
+        "width": 520,
+        "color": 5
+      },
+      "id": "pr02-note",
+      "name": "Workflow Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-260, -240]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "booking-created",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "pr02-wh-book",
+      "name": "Webhook: Booking Created",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-240, 80],
+      "webhookId": "pawroute-booking-created"
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body || $input.first().json || {};\nconst summary = `NEW QUALIFIED BOOKING: ${b.petName} (${b.breed}) | ${b.scheduledDate} ${b.startTime} (${b.durationMinutes}m) | Est $${b.estimateLow}-$${b.estimateHigh} | Coat: ${b.coatCondition} | Policy: ${b.policyRef}`;\nreturn [{ json: { ok: true, summary, payload: b } }];"
+      },
+      "id": "pr02-code-book",
+      "name": "Code: Format Groomer Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [40, 80]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "pr02-res-book",
+      "name": "Respond: Booking Handled",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [320, 80]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "waitlist-created",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "pr02-wh-wl",
+      "name": "Webhook: Waitlist Created",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-240, 320],
+      "webhookId": "pawroute-waitlist-created"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, event: 'waitlist_logged', zip: ($json.body || $json).zip } }}",
+        "options": {}
+      },
+      "id": "pr02-res-wl",
+      "name": "Respond: Waitlist Handled",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [60, 320]
+    }
+  ],
+  "connections": {
+    "Webhook: Booking Created": {
+      "main": [[{ "node": "Code: Format Groomer Alert", "type": "main", "index": 0 }]]
+    },
+    "Code: Format Groomer Alert": {
+      "main": [[{ "node": "Respond: Booking Handled", "type": "main", "index": 0 }]]
+    },
+    "Webhook: Waitlist Created": {
+      "main": [[{ "node": "Respond: Waitlist Handled", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "tags": []
+}

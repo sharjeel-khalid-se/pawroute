@@ -1,0 +1,113 @@
+{
+  "name": "PawRoute 01 - Missed Call Text-Back (<2s + A2P Gate)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 01 · Missed-Call Text-Back (<2 sec)\n\nConnect your Twilio Voice Status Callback or use Next.js `/api/webhooks/twilio/voice` directly.\n\n**Next.js Webhook:** `POST /api/webhooks/twilio/voice?tenant=am-grooms`\n**This n8n Workflow Webhook:** `POST /webhook/missed-call` (verify `x-pawroute-secret` or swap in Twilio SMS + Gmail nodes).",
+        "height": 220,
+        "width": 520,
+        "color": 4
+      },
+      "id": "pr01-note",
+      "name": "Setup Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-260, -240]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "missed-call",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "pr01-webhook",
+      "name": "Webhook: Missed Call",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-240, 120],
+      "webhookId": "pawroute-missed-call"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || $input.first().json || {};\nconst brand = String(body.businessName || body.brand || 'A.M. Grooms').slice(0, 80);\nconst slug = String(body.tenantSlug || 'am-grooms');\nconst callerPhone = String(body.callerPhone || '').trim();\nconst a2pApproved = body.a2pStatus === 'approved';\nconst appUrl = String(body.appUrl || $env.PAWROUTE_APP_URL || 'http://localhost:3000').replace(/\\/$/, '');\nconst bookingUrl = `${appUrl}/book/${encodeURIComponent(slug)}?phone=${encodeURIComponent(callerPhone)}`;\nconst smsText = `Hey! This is ${brand}. I'm hands-on grooming a pup right now and can't grab the phone. Check our day in your neighborhood, get an instant quote & lock a spot in 30 sec: ${bookingUrl} (Reply STOP to opt out)`;\n\nreturn [{ json: { ok: true, brand, slug, callerPhone, a2pApproved, bookingUrl, smsText } }];"
+      },
+      "id": "pr01-code",
+      "name": "Code: Format SMS & Booking Link",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [20, 120]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a2p-check",
+              "leftValue": "={{ $json.a2pApproved }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "pr01-if",
+      "name": "IF: A2P 10DLC Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [280, 120]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ...$json, channel: 'twilio_sms_ready' } }}",
+        "options": {}
+      },
+      "id": "pr01-res-sms",
+      "name": "Respond: Live SMS Path",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [560, 40]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ...$json, channel: 'day1_email_fallback' } }}",
+        "options": {}
+      },
+      "id": "pr01-res-email",
+      "name": "Respond: Day-1 Email Fallback",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [560, 220]
+    }
+  ],
+  "connections": {
+    "Webhook: Missed Call": {
+      "main": [[{ "node": "Code: Format SMS & Booking Link", "type": "main", "index": 0 }]]
+    },
+    "Code: Format SMS & Booking Link": {
+      "main": [[{ "node": "IF: A2P 10DLC Approved?", "type": "main", "index": 0 }]]
+    },
+    "IF: A2P 10DLC Approved?": {
+      "main": [
+        [{ "node": "Respond: Live SMS Path", "type": "main", "index": 0 }],
+        [{ "node": "Respond: Day-1 Email Fallback", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "tags": []
+}
